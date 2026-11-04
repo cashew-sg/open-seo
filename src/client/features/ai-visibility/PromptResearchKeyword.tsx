@@ -10,7 +10,11 @@ import {
 } from "@/client/components/optic";
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
-import type { AiTrackerState } from "@/shared/ai-visibility";
+import {
+  AI_ENGINE_LABELS,
+  aiMarketLabel,
+  type AiTrackerState,
+} from "@/shared/ai-visibility";
 import { useWidth } from "./marks";
 import { ResearchRow, Th } from "./ResearchRow";
 import { TopicField } from "./TopicField";
@@ -35,7 +39,7 @@ function tracksFor(columns: ResearchColumns) {
 
 /**
  * The questions people ask AI about one keyword, most asked first, with
- * whether ChatGPT's answer named or cited you. Select prompts to track them.
+ * whether the AI answer named or cited you. Select prompts to track them.
  */
 export function PromptResearchKeyword({
   projectId,
@@ -178,13 +182,11 @@ export function PromptResearchKeyword({
             />
           </span>
           <Th>Prompt</Th>
-          <Th help="Whether ChatGPT's answer names your brand">
+          <Th help="Whether the AI answer names your brand">
             {columns.sources ? "Brand" : <span className="o-sr">Brand</span>}
           </Th>
           {columns.site ? (
-            <Th help="Whether ChatGPT's answer cites a page on your site">
-              Site
-            </Th>
+            <Th help="Whether the AI answer cites a page on your site">Site</Th>
           ) : null}
           {columns.sources ? <Th>Sources</Th> : null}
           <span role="columnheader">
@@ -244,6 +246,18 @@ export function PromptResearchKeyword({
                 <span className="o-count">{prompts.length}</span>
               ) : null}
             </h2>
+            {research.data ? (
+              <span className="av-research-sum">
+                {
+                  AI_ENGINE_LABELS[
+                    research.data.source.platform === "google"
+                      ? "google_ai_overview"
+                      : "chatgpt"
+                  ]
+                }{" "}
+                · {aiMarketLabel(research.data.source)}
+              </span>
+            ) : null}
             {research.data && prompts.length ? (
               <span className="av-research-sum">
                 <span>
