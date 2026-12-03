@@ -1,9 +1,9 @@
 diff --git a/src/client/features/ai-visibility/PromptResearchKeyword.tsx b/src/client/features/ai-visibility/PromptResearchKeyword.tsx
-index f68e7589..d75021d6 100644
+index 4b29cb0f..63851b5c 100644
 --- a/src/client/features/ai-visibility/PromptResearchKeyword.tsx
 +++ b/src/client/features/ai-visibility/PromptResearchKeyword.tsx
-@@ -8,7 +8,11 @@ import {
- } from "@/client/components/table/TableBulkActionBar";
+@@ -10,7 +10,11 @@ import {
+ } from "@/client/components/optic";
  import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
  import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 -import type { AiTrackerState } from "@/shared/ai-visibility";
@@ -12,15 +12,40 @@ index f68e7589..d75021d6 100644
 +  aiMarketLabel,
 +  type AiTrackerState,
 +} from "@/shared/ai-visibility";
- import { PromptResearchTable } from "./PromptResearchTable";
+ import { useWidth } from "./marks";
+ import { ResearchRow, Th } from "./ResearchRow";
  import { TopicField } from "./TopicField";
- import { TrackerPatchReview } from "./TrackerPatchReview";
-@@ -98,6 +102,18 @@ export function PromptResearchKeyword({
-         toolbar={
-           <div className="border-b px-4 py-3 border-border">
-             <h2 className="font-medium">Prompts about “{keyword}”</h2>
-+            {research.data && (
-+              <p className="text-xs text-muted-foreground">
+@@ -35,7 +39,7 @@ function tracksFor(columns: ResearchColumns) {
+ 
+ /**
+  * The questions people ask AI about one keyword, most asked first, with
+- * whether ChatGPT's answer named or cited you. Select prompts to track them.
++ * whether the AI answer named or cited you. Select prompts to track them.
+  */
+ export function PromptResearchKeyword({
+   projectId,
+@@ -178,13 +182,11 @@ export function PromptResearchKeyword({
+             />
+           </span>
+           <Th>Prompt</Th>
+-          <Th help="Whether ChatGPT's answer names your brand">
++          <Th help="Whether the AI answer names your brand">
+             {columns.sources ? "Brand" : <span className="o-sr">Brand</span>}
+           </Th>
+           {columns.site ? (
+-            <Th help="Whether ChatGPT's answer cites a page on your site">
+-              Site
+-            </Th>
++            <Th help="Whether the AI answer cites a page on your site">Site</Th>
+           ) : null}
+           {columns.sources ? <Th>Sources</Th> : null}
+           <span role="columnheader">
+@@ -244,6 +246,18 @@ export function PromptResearchKeyword({
+                 <span className="o-count">{prompts.length}</span>
+               ) : null}
+             </h2>
++            {research.data ? (
++              <span className="av-research-sum">
 +                {
 +                  AI_ENGINE_LABELS[
 +                    research.data.source.platform === "google"
@@ -29,11 +54,11 @@ index f68e7589..d75021d6 100644
 +                  ]
 +                }{" "}
 +                · {aiMarketLabel(research.data.source)}
-+              </p>
-+            )}
-           </div>
-         }
-       />
++              </span>
++            ) : null}
+             {research.data && prompts.length ? (
+               <span className="av-research-sum">
+                 <span>
 diff --git a/src/server/features/ai-visibility/services/aiPromptResearch.test.ts b/src/server/features/ai-visibility/services/aiPromptResearch.test.ts
 index 3f6756fa..7f9312e2 100644
 --- a/src/server/features/ai-visibility/services/aiPromptResearch.test.ts
