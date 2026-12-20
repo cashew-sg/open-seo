@@ -1,21 +1,23 @@
 diff --git a/src/client/features/ai-visibility/PromptResearchKeyword.tsx b/src/client/features/ai-visibility/PromptResearchKeyword.tsx
-index 4b29cb0f..63851b5c 100644
+index ae51ab1d..8f398ff9 100644
 --- a/src/client/features/ai-visibility/PromptResearchKeyword.tsx
 +++ b/src/client/features/ai-visibility/PromptResearchKeyword.tsx
-@@ -10,7 +10,11 @@ import {
- } from "@/client/components/optic";
+@@ -12,9 +12,11 @@ import {
+ import { exportRows } from "@/client/lib/exportRows";
  import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
  import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
--import type { AiTrackerState } from "@/shared/ai-visibility";
+-import type {
+-  AiResearchedPrompt,
+-  AiTrackerState,
 +import {
 +  AI_ENGINE_LABELS,
 +  aiMarketLabel,
++  type AiResearchedPrompt,
 +  type AiTrackerState,
-+} from "@/shared/ai-visibility";
+ } from "@/shared/ai-visibility";
  import { useWidth } from "./marks";
  import { ResearchRow, Th } from "./ResearchRow";
- import { TopicField } from "./TopicField";
-@@ -35,7 +39,7 @@ function tracksFor(columns: ResearchColumns) {
+@@ -40,7 +42,7 @@ function tracksFor(columns: ResearchColumns) {
  
  /**
   * The questions people ask AI about one keyword, most asked first, with
@@ -24,7 +26,7 @@ index 4b29cb0f..63851b5c 100644
   */
  export function PromptResearchKeyword({
    projectId,
-@@ -178,13 +182,11 @@ export function PromptResearchKeyword({
+@@ -183,13 +185,11 @@ export function PromptResearchKeyword({
              />
            </span>
            <Th>Prompt</Th>
@@ -40,7 +42,7 @@ index 4b29cb0f..63851b5c 100644
            ) : null}
            {columns.sources ? <Th>Sources</Th> : null}
            <span role="columnheader">
-@@ -244,6 +246,18 @@ export function PromptResearchKeyword({
+@@ -249,6 +249,18 @@ export function PromptResearchKeyword({
                  <span className="o-count">{prompts.length}</span>
                ) : null}
              </h2>
@@ -60,7 +62,7 @@ index 4b29cb0f..63851b5c 100644
                <span className="av-research-sum">
                  <span>
 diff --git a/src/server/features/ai-visibility/services/aiPromptResearch.test.ts b/src/server/features/ai-visibility/services/aiPromptResearch.test.ts
-index 3f6756fa..7f9312e2 100644
+index 88744140..2ffd972e 100644
 --- a/src/server/features/ai-visibility/services/aiPromptResearch.test.ts
 +++ b/src/server/features/ai-visibility/services/aiPromptResearch.test.ts
 @@ -14,10 +14,17 @@ const {
@@ -90,7 +92,7 @@ index 3f6756fa..7f9312e2 100644
  }));
  
  vi.mock("ai", () => ({
-@@ -58,7 +66,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
+@@ -51,7 +59,7 @@ vi.mock("@/server/lib/dataforseo", () => ({
    createDataforseoClient: () => ({ aiSearch: { mentionsSearch } }),
  }));
  vi.mock("@/server/lib/r2-cache", () => ({
@@ -99,16 +101,18 @@ index 3f6756fa..7f9312e2 100644
    getCached,
    setCached: async () => undefined,
  }));
-@@ -131,7 +139,7 @@ describe("researchAiPrompts", () => {
-   it("reads US English ChatGPT prompts, keeps the ones the model finds on topic, merges near-duplicates, and flags the project", async () => {
+@@ -124,6 +132,10 @@ describe("researchAiPrompts", () => {
+   it("keeps on-topic prompts, merges near-duplicates and flags the project", async () => {
      const result = await researchAiPrompts(input, customer);
  
--    // ChatGPT data exists only in US English, whatever the tracker market.
 +    // No tracker or project market falls back to US English ChatGPT data.
-     expect(mentionsSearch).toHaveBeenCalledWith(
-       expect.objectContaining({
-         platform: "chat_gpt",
-@@ -155,6 +163,162 @@ describe("researchAiPrompts", () => {
++    expect(mentionsSearch.mock.lastCall?.[0]).toMatchObject({
++      market: { platform: "chat_gpt", locationCode: 2840, languageCode: "en" },
++    });
+     expect(result.prompts).toMatchObject([
+       {
+         text: "What is the most accurate SEO tool in 2026?",
+@@ -140,6 +152,158 @@ describe("researchAiPrompts", () => {
      );
    });
  
@@ -138,10 +142,8 @@ index 3f6756fa..7f9312e2 100644
 +
 +    // Google answers mention the keyword under unrelated head terms.
 +    expect(mentionsSearch.mock.lastCall?.[0]).toMatchObject({
-+      platform: "google",
-+      locationCode: 2702,
-+      languageCode: "en",
-+      target: { search_scope: ["question"] },
++      market: { platform: "google", locationCode: 2702, languageCode: "en" },
++      searchScope: ["question"],
 +    });
 +    expect(result.source).toEqual({
 +      platform: "google",
@@ -241,9 +243,7 @@ index 3f6756fa..7f9312e2 100644
 +    const result = await researchAiPrompts(input, customer);
 +
 +    expect(mentionsSearch.mock.lastCall?.[0]).toMatchObject({
-+      platform: "chat_gpt",
-+      locationCode: 2840,
-+      languageCode: "en",
++      market: { platform: "chat_gpt", locationCode: 2840, languageCode: "en" },
 +    });
 +    expect(result.source.platform).toBe("chat_gpt");
 +    expect(result.prompts.length).toBeGreaterThan(0);
@@ -263,7 +263,7 @@ index 3f6756fa..7f9312e2 100644
 +
 +    expect(mentionsSearch).toHaveBeenCalledOnce();
 +    expect(mentionsSearch.mock.lastCall?.[0]).toMatchObject({
-+      platform: "chat_gpt",
++      market: { platform: "chat_gpt" },
 +    });
 +    expect(result.source.platform).toBe("chat_gpt");
 +  });
@@ -271,7 +271,7 @@ index 3f6756fa..7f9312e2 100644
    it("refuses research when hosted credits are used up before buying any data", async () => {
      creditsDepleted.mockResolvedValue({ depleted: true });
  
-@@ -188,7 +352,7 @@ describe("researchAiPrompts", () => {
+@@ -173,7 +337,7 @@ describe("researchAiPrompts", () => {
                },
              ],
            }
@@ -281,24 +281,18 @@ index 3f6756fa..7f9312e2 100644
  
      const result = await researchAiPrompts(input, customer);
 diff --git a/src/server/features/ai-visibility/services/aiPromptResearch.ts b/src/server/features/ai-visibility/services/aiPromptResearch.ts
-index 4145df80..1c14f131 100644
+index c4ed7a1c..a6a8d7c6 100644
 --- a/src/server/features/ai-visibility/services/aiPromptResearch.ts
 +++ b/src/server/features/ai-visibility/services/aiPromptResearch.ts
-@@ -12,11 +12,8 @@ import { ProjectContextRepository } from "@/server/features/project-context/repo
+@@ -12,7 +12,6 @@ import { ProjectContextRepository } from "@/server/features/project-context/repo
  import { ProjectRepository } from "@/server/features/projects/repositories/ProjectRepository";
- import { requireOpenRouterCostUsd } from "@/server/lib/chatAgent";
  import { AppError } from "@/server/lib/errors";
--import {
--  CHATGPT_LANGUAGE_CODE,
--  CHATGPT_LOCATION_CODE,
--  createDataforseoClient,
--} from "@/server/lib/dataforseo";
-+import { createDataforseoClient } from "@/server/lib/dataforseo";
-+import type { LlmPlatform } from "@/server/lib/dataforseo/shared";
+ import { createDataforseoClient } from "@/server/lib/dataforseo";
+-import { CHATGPT_MARKET } from "@/server/lib/dataforseo/shared";
  import {
-   buildChatAgentModel,
-   requireOpenRouterAccess,
-@@ -28,6 +25,7 @@ import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
+   getResearchModel,
+   requireOpenRouterCostUsd,
+@@ -22,6 +21,7 @@ import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
  import {
    AI_DEFAULT_TOPIC,
    type AiPromptResearchResult,
@@ -306,7 +300,7 @@ index 4145df80..1c14f131 100644
    type AiResearchedPrompt,
  } from "@/shared/ai-visibility";
  import {
-@@ -35,6 +33,12 @@ import {
+@@ -29,6 +29,12 @@ import {
    type ResearchAiPromptsInput,
    type UpdateAiResearchKeywordsInput,
  } from "@/types/schemas/aiPromptResearch";
@@ -319,7 +313,7 @@ index 4145df80..1c14f131 100644
  import { aiPromptIsBranded, ownedAiDomain } from "./aiVisibilityMatching";
  import { AiVisibilityRepository as repo } from "../repositories/AiVisibilityRepository";
  import { getTracker } from "./aiVisibilityState";
-@@ -69,6 +73,16 @@ type CachedResearch = z.infer<typeof cachedResearchSchema>;
+@@ -62,6 +68,16 @@ type CachedResearch = z.infer<typeof cachedResearchSchema>;
  const relevanceOutputSchema = z.object({
    relevant: z.array(z.number().int()),
  });
@@ -336,7 +330,7 @@ index 4145df80..1c14f131 100644
  
  /**
   * Saved keywords first, then tracker topics the user added. Tracked topics
-@@ -123,54 +137,64 @@ export async function researchAiPrompts(
+@@ -116,45 +132,64 @@ export async function researchAiPrompts(
    customer: BillingCustomerContext,
  ): Promise<AiPromptResearchResult> {
    await assertPaidAiSearchPlan(customer.organizationId, "Prompt Research");
@@ -359,20 +353,13 @@ index 4145df80..1c14f131 100644
      customer,
      "You need usage credits to research prompts.",
      async () => {
-       const openRouter = await requireOpenRouterAccess();
--      // DataForSEO has ChatGPT prompt data only in US English.
--      const found = await loadPrompts(
--        {
--          topic: keyword,
--          platform: "chat_gpt",
--          locationCode: CHATGPT_LOCATION_CODE,
--          languageCode: CHATGPT_LANGUAGE_CODE,
--        },
+       const model = await getResearchModel("low");
+-      const found = await loadPrompts(keyword, customer);
 +      const { source, prompts: found } = await loadResearch(
 +        keyword,
 +        state.tracker ?? project,
-         customer,
-       );
++        customer,
++      );
        const matched = await relevantQuestions(
          {
            projectId: input.projectId,
@@ -382,7 +369,7 @@ index 4145df80..1c14f131 100644
 +          platform: source.platform,
 +          prompts: found,
 +          trackedPrompts,
-           openRouter,
+           model,
          },
          customer,
        );
@@ -422,7 +409,7 @@ index 4145df80..1c14f131 100644
        sources,
        ownDomainCited: sources.some((source) => source.own),
        brandMentioned:
-@@ -181,13 +205,38 @@ export async function researchAiPrompts(
+@@ -165,27 +200,57 @@ export async function researchAiPrompts(
        ),
      };
    });
@@ -456,14 +443,18 @@ index 4145df80..1c14f131 100644
  }
  
  async function loadPrompts(
-   request: {
-     topic: string;
--    platform: "chat_gpt";
-+    platform: LlmPlatform;
-     locationCode: number;
-     languageCode: string;
-   },
-@@ -202,11 +251,14 @@ async function loadPrompts(
+-  keyword: string,
++  request: { topic: string } & AiPromptResearchSource,
+   customer: BillingCustomerContext,
+ ): Promise<CachedResearch> {
+   const cacheKey = await buildCacheKey("ai-visibility:prompt-research", {
+     organizationId: customer.organizationId,
+-    topic: keyword,
+-    ...CHATGPT_MARKET,
++    ...request,
+   });
+   const cached = cachedResearchSchema.safeParse(await getCached(cacheKey));
+   if (cached.success) return cached.data;
  
    const client = createDataforseoClient(customer);
    // Answers often use the category words when the question doesn't. Short
@@ -472,24 +463,27 @@ index 4145df80..1c14f131 100644
 +  // answers name the keyword under unrelated head terms ("dbs" for "home loan"),
 +  // which ordering by volume then puts first, so Google matches the query only.
    const data = await client.aiSearch.mentionsSearch({
-     target: {
-       keyword: request.topic,
--      search_scope: ["question", "answer"],
-+      search_scope:
-+        request.platform === "google" ? ["question"] : ["question", "answer"],
-       match_type:
-         words(request.topic).length <= 3 ? "partial_match" : "word_match",
-     },
-@@ -256,24 +308,22 @@ async function loadPrompts(
+-    keyword,
+-    matchType: words(keyword).length <= 3 ? "partial_match" : "word_match",
++    keyword: request.topic,
++    matchType:
++      words(request.topic).length <= 3 ? "partial_match" : "word_match",
++    searchScope:
++      request.platform === "google" ? ["question"] : ["question", "answer"],
++    market: request,
+   });
+   const prompts = data.flatMap((item): CachedPrompt[] =>
+     item.question?.trim()
+@@ -227,24 +292,22 @@ async function loadPrompts(
  async function relevantQuestions(
    input: {
      projectId: string;
 +    project: { name: string; domain: string | null } | null | undefined;
      keyword: string;
-+    platform: LlmPlatform;
++    platform: AiPromptResearchSource["platform"];
      prompts: CachedPrompt[];
 +    trackedPrompts: string[];
-     openRouter: OpenRouterAccess;
+     model: LanguageModel;
    },
    customer: BillingCustomerContext,
 -): Promise<Set<string>> {
@@ -513,7 +507,7 @@ index 4145df80..1c14f131 100644
      business: { name: project?.name, domain: project?.domain, overview },
      keyword: input.keyword,
      questions: input.prompts.map((item, id) => ({
-@@ -281,15 +331,26 @@ async function relevantQuestions(
+@@ -252,23 +315,36 @@ async function relevantQuestions(
        question: item.question,
        answer: item.answer.slice(0, RELEVANCE_ANSWER_CHARS),
      })),
@@ -545,11 +539,7 @@ index 4145df80..1c14f131 100644
 +  );
  
    const result = await generateText({
-     model: buildChatAgentModel(
-@@ -297,11 +358,13 @@ async function relevantQuestions(
-       await getOptionalEnvValue("OPENROUTER_MODEL"),
-       "low",
-     ),
+     model: input.model,
 -    output: Output.object({ schema: relevanceOutputSchema }),
 -    maxOutputTokens: 4000,
 +    output: rewrite
@@ -564,7 +554,7 @@ index 4145df80..1c14f131 100644
      prompt,
      // Admitted above, so settle the actual cost even if credits ran out since.
      onStepFinish: async (step) => {
-@@ -316,15 +379,19 @@ async function relevantQuestions(
+@@ -283,15 +359,19 @@ async function relevantQuestions(
        ]);
      },
    });
@@ -590,16 +580,13 @@ index 4145df80..1c14f131 100644
  // "…most accurate?" and "…the most accurate?", or the same question with
 diff --git a/src/server/features/ai-visibility/services/aiPromptResearchSource.ts b/src/server/features/ai-visibility/services/aiPromptResearchSource.ts
 new file mode 100644
-index 00000000..c48c2ad6
+index 00000000..4a1ec2e8
 --- /dev/null
 +++ b/src/server/features/ai-visibility/services/aiPromptResearchSource.ts
-@@ -0,0 +1,65 @@
+@@ -0,0 +1,58 @@
 +import { waitUntil } from "cloudflare:workers";
-+import {
-+  CHATGPT_LANGUAGE_CODE,
-+  CHATGPT_LOCATION_CODE,
-+} from "@/server/lib/dataforseo";
 +import { invalidFieldName } from "@/server/lib/dataforseo/envelope";
++import { CHATGPT_MARKET } from "@/server/lib/dataforseo/shared";
 +import { buildCacheKey, getCached, setCached } from "@/server/lib/r2-cache";
 +import type { AiPromptResearchSource } from "@/shared/ai-visibility";
 +
@@ -615,14 +602,10 @@ index 00000000..c48c2ad6
 +): AiPromptResearchSource {
 +  if (
 +    !market ||
-+    (market.locationCode === CHATGPT_LOCATION_CODE &&
-+      market.languageCode === CHATGPT_LANGUAGE_CODE)
++    (market.locationCode === CHATGPT_MARKET.locationCode &&
++      market.languageCode === CHATGPT_MARKET.languageCode)
 +  )
-+    return {
-+      platform: "chat_gpt",
-+      locationCode: CHATGPT_LOCATION_CODE,
-+      languageCode: CHATGPT_LANGUAGE_CODE,
-+    };
++    return { ...CHATGPT_MARKET };
 +  return {
 +    platform: "google",
 +    locationCode: market.locationCode,
@@ -659,6 +642,43 @@ index 00000000..c48c2ad6
 +    }),
 +  );
 +}
+diff --git a/src/server/lib/dataforseo/ai.ts b/src/server/lib/dataforseo/ai.ts
+index 1e6e6265..0e3f1a39 100644
+--- a/src/server/lib/dataforseo/ai.ts
++++ b/src/server/lib/dataforseo/ai.ts
+@@ -52,7 +52,14 @@ function firstResult(task: DataforseoTaskLike): Record<string, unknown> | null {
+ export async function fetchLlmMentionsSearch(input: {
+   keyword: string;
+   matchType: "partial_match" | "word_match";
++  searchScope?: ("question" | "answer")[];
++  market?: {
++    platform: "chat_gpt" | "google";
++    locationCode: number;
++    languageCode: string;
++  };
+ }): Promise<DataforseoApiResponse<LlmMentionItem[]>> {
++  const market = input.market ?? CHATGPT_MARKET;
+   const response = await dataforseoPost(
+     "/v3/ai_optimization/llm_mentions/search/live",
+     [
+@@ -60,13 +67,13 @@ export async function fetchLlmMentionsSearch(input: {
+         target: [
+           {
+             keyword: input.keyword,
+-            search_scope: ["question", "answer"],
++            search_scope: input.searchScope ?? ["question", "answer"],
+             match_type: input.matchType,
+           },
+         ],
+-        platform: CHATGPT_MARKET.platform,
+-        location_code: CHATGPT_MARKET.locationCode,
+-        language_code: CHATGPT_MARKET.languageCode,
++        platform: market.platform,
++        location_code: market.locationCode,
++        language_code: market.languageCode,
+         limit: LLM_MENTIONS_LIMIT,
+         order_by: ["ai_search_volume,desc"],
+       },
 diff --git a/src/server/mcp/tools/ai-visibility-output-schemas.ts b/src/server/mcp/tools/ai-visibility-output-schemas.ts
 index de09246f..473177f4 100644
 --- a/src/server/mcp/tools/ai-visibility-output-schemas.ts
@@ -680,7 +700,7 @@ index de09246f..473177f4 100644
      z.looseObject({
        text,
 diff --git a/src/server/mcp/tools/ai-visibility-tools.ts b/src/server/mcp/tools/ai-visibility-tools.ts
-index 0a21a596..cb73289d 100644
+index 5f50cdc4..5c1781d0 100644
 --- a/src/server/mcp/tools/ai-visibility-tools.ts
 +++ b/src/server/mcp/tools/ai-visibility-tools.ts
 @@ -192,7 +192,7 @@ export const researchAiVisibilityPromptsTool = defineAiTool({
@@ -726,7 +746,7 @@ index 3b2a138d..8a908d66 100644
  - **Prompt Tracking:** save exact questions under topics, select engines and a market, then run a check or enable daily, weekly, or monthly tracking. Editing a question's wording starts a new question, so earlier answers keep the wording they were collected for. ChatGPT and Gemini are selected by default; Google AI Overviews, Google AI Mode, Claude, and Perplexity are also supported. Enabling tracking starts an initial check.
  - **Competitors and Citations:** open these tabs in Prompt Tracking to review saved brand mentions, competitor appearances, and cited pages. Competitors come from shared Project context. Your brand counts as mentioned when its name or domain appears in an answer, and as cited when the answer links to your site. A Google AI Mode answer is saved with its product cards, so the product name and store on a card count too, and a site it links to in its text counts as cited. The name comes from **Brand name** in project context, or from the project name when that's blank, so you can name a project anything. A project still named "Default" goes by its domain, so `acme.com` and "Acme" both count. A new brand name applies from the next check. A failed check is not evidence that your brand was absent.
 diff --git a/web/content/docs/mcp-tools.md b/web/content/docs/mcp-tools.md
-index 1aa86e9a..2765cbb6 100644
+index 3d44f13d..831ae7a7 100644
 --- a/web/content/docs/mcp-tools.md
 +++ b/web/content/docs/mcp-tools.md
 @@ -23,7 +23,7 @@ OpenSEO MCP exposes tools for SEO research workflows:
