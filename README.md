@@ -50,9 +50,11 @@ and the four data volumes marked external. Dokploy names its project
 - **Redeploy** to pick up a new build: it pulls `latest` (`pull_policy: always`).
   To pin or roll back, set `OPENSEO_IMAGE` to a versioned tag in the environment.
 - **Environment:** set in Dokploy, which writes it to
-  `/etc/dokploy/compose/openseo-wqteyq/code/.env` on the host. That file is the
-  current copy; `deploy/standalone/.env` in the `sg` checkout predates the move to
-  `seo.cashew.tools`. It holds `AUTH_MODE=password`,
+  `/etc/dokploy/compose/openseo-wqteyq/code/.env` on the host. A backup is in
+  `deploy/standalone/.env` of the `sg` checkout (refreshed 2026-12-20), without
+  Dokploy's `APP_NAME`, `COMPOSE_PROJECT_NAME` and `DOCKER_CONFIG`: with the project
+  name, `docker compose` in that folder would act on the live stack. Refresh it
+  after changing the environment in Dokploy. It holds `AUTH_MODE=password`,
   `BETTER_AUTH_URL=https://seo.cashew.tools`, `BETTER_AUTH_SECRET`,
   `ALLOWED_HOST=seo.cashew.tools`, `PORT=3101`, `OPENSEO_TELEMETRY_DISABLED=1`,
   `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `DATAFORSEO_API_KEY`,
