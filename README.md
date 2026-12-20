@@ -49,15 +49,22 @@ and the four data volumes marked external. Dokploy names its project
 
 - **Redeploy** to pick up a new build: it pulls `latest` (`pull_policy: always`).
   To pin or roll back, set `OPENSEO_IMAGE` to a versioned tag in the environment.
-- **Environment:** `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `AUTH_MODE=local_noauth`,
-  `BETTER_AUTH_URL` (the Tailscale URL), `PORT=3101`,
-  `DATAFORSEO_API_KEY`, `OPENROUTER_API_KEY`, `GOOGLE_CLIENT_ID`,
-  `GOOGLE_CLIENT_SECRET` and `CRAWLER_ACCESS_SECRET`. A copy is in
-  `deploy/standalone/.env` of the `sg` checkout on the host. **Never change the
-  two storage keys**: the stored data can't be read without them.
-- **Reaching it:** the `web` service listens on `127.0.0.1:3101`, and the Tailscale
-  service `svc:openseo` proxies its tailnet-only URL to it. No Dokploy domain is
-  set.
+- **Environment:** set in Dokploy, which writes it to
+  `/etc/dokploy/compose/openseo-wqteyq/code/.env` on the host. That file is the
+  current copy; `deploy/standalone/.env` in the `sg` checkout predates the move to
+  `seo.cashew.tools`. It holds `AUTH_MODE=password`,
+  `BETTER_AUTH_URL=https://seo.cashew.tools`, `BETTER_AUTH_SECRET`,
+  `ALLOWED_HOST=seo.cashew.tools`, `PORT=3101`, `OPENSEO_TELEMETRY_DISABLED=1`,
+  `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`, `DATAFORSEO_API_KEY`,
+  `OPENROUTER_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and
+  `CRAWLER_ACCESS_SECRET`. **Never change the two storage keys**: the stored data
+  can't be read without them.
+- **Reaching it:** `https://seo.cashew.tools` is public. It is a Dokploy domain on
+  the `web` service: Dokploy's Traefik serves it with a Let's Encrypt certificate,
+  and its DNS is proxied by Cloudflare. People sign in with email and password, and
+  invitations add accounts. MCP clients connect to `https://seo.cashew.tools/mcp`
+  over OAuth. `web` also listens on `127.0.0.1:3101`, and the Tailscale service
+  `svc:openseo` still proxies to it.
 - **When upstream changes its compose file** (a new service, variable or volume),
   carry the change into `dokploy/compose.yaml` and paste it into Dokploy, keeping
   the image line and the external volumes.
