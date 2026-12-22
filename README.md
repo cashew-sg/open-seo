@@ -4,10 +4,10 @@
 ships them:
 
 - **Prompt Research in the tracker's market**
-  ([#508](https://github.com/every-app/open-seo/issues/508)). Outside US English it
-  researches the market's Google AI Overview searches, matched on the search only
-  and rewritten as questions, instead of US ChatGPT data. A market DataForSEO has
-  no Google data for falls back to US ChatGPT data.
+  ([#508](https://github.com/every-app/open-seo/issues/508)). Upstream
+  writes US English questions and asks ChatGPT in the US. This uses the tracker's
+  market, or the project's when there is no tracker, for both. Where ChatGPT can't
+  be collected it falls back to US English.
 - **The standalone web proxy survives a redeploy.** Upstream's nginx resolves
   `runtime` once at startup, so a redeploy that recreates `runtime` but not `web`
   returns 502 until nginx reloads. The patched config looks it up per request.
