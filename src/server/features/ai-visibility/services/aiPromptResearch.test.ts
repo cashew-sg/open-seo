@@ -13,6 +13,7 @@ vi.mock("cloudflare:workers", () => ({
 }));
 
 const {
+  getConfiguration,
   getProjectForOrganization,
   getWorkflow,
   start,
@@ -28,6 +29,7 @@ const {
   listResearchKeywords,
   replaceResearchKeywords,
 } = vi.hoisted(() => ({
+  getConfiguration: vi.fn(),
   getProjectForOrganization: vi.fn(),
   getWorkflow: vi.fn(),
   start: vi.fn<
@@ -88,7 +90,11 @@ vi.mock("@/server/features/ai-search/services/access", () => ({
   assertPaidAiSearchPlan: assertPaidPlan,
 }));
 vi.mock("../repositories/AiVisibilityRepository", () => ({
-  AiVisibilityRepository: { listResearchKeywords, replaceResearchKeywords },
+  AiVisibilityRepository: {
+    getConfiguration,
+    listResearchKeywords,
+    replaceResearchKeywords,
+  },
 }));
 vi.mock("@/server/features/projects/repositories/ProjectRepository", () => ({
   ProjectRepository: { getProjectForOrganization },
@@ -112,12 +118,14 @@ import {
 import { customer } from "./aiVisibilityTestFixtures";
 
 const input = { projectId: "project", keyword: "seo tool" } as const;
+const market = { locationCode: 2702, languageCode: "en" };
 const poll = () => researchAiPrompts({ ...input, poll: true }, customer);
 const running = { status: async () => ({ status: "running" }) };
 
 describe("researchAiPrompts", () => {
   beforeEach(() => {
     getProjectForOrganization.mockResolvedValue({ id: input.projectId });
+    getConfiguration.mockResolvedValue({ tracker: market });
     getWorkflow.mockRejectedValue(new Error("Workflow not found"));
     assertPaidPlan.mockResolvedValue(undefined);
     isHosted.mockResolvedValue(true);
@@ -169,7 +177,7 @@ describe("researchAiPrompts", () => {
     );
   });
 
-  it("checks distinct questions and keeps only cited answers in rank order", async () => {
+  it("checks distinct questions in the tracker's market and keeps only cited answers in rank order", async () => {
     expect((await researchAiPrompts(input, customer)).running).toBe(true);
     const { params } = start.mock.calls[0][0];
     await runPromptResearch(
@@ -188,6 +196,11 @@ describe("researchAiPrompts", () => {
     expect(billResearchSpend).toHaveBeenCalledWith(
       expect.objectContaining({ projectId: "project" }),
       [expect.objectContaining({ provider: "dataforseo", costUsd: 0.008 })],
+    );
+    expect(result.market).toEqual(market);
+    expect(params.promptResearch.generationInput).toContain("Singapore");
+    expect(fetchAiTrackingLiveAnswer).toHaveBeenCalledWith(
+      expect.objectContaining(market),
     );
     expect(result.prompts).toMatchObject([
       {

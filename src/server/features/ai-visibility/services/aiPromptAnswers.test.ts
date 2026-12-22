@@ -52,6 +52,12 @@ const questions = Array.from(
 );
 
 const children = new Map<string, ReturnType<typeof runPromptBatch>>();
+const market = {
+  locationCode: 2840,
+  languageCode: "en",
+  provider: "dataforseo",
+} as const;
+
 beforeEach(() => {
   children.clear();
   const cache = new Map<string, unknown>();
@@ -98,7 +104,7 @@ it("keeps Cloro citations, skips concurrency retries and settles confirmed spend
       customer,
       "cloro-run",
       Date.now() + 60_000,
-      "cloro",
+      { ...market, provider: "cloro" },
     );
     expect(request).toHaveBeenCalledTimes(3);
     expect(request.mock.calls[0][1]?.body).toContain(
@@ -144,7 +150,7 @@ it("reports a polling deadline separately from a failed batch", async () => {
       customer,
       "slow",
       Date.now() + 1000,
-      "dataforseo",
+      market,
     );
     await vi.advanceTimersByTimeAsync(1000);
     expect((await run).partial).toBe(false);
@@ -193,7 +199,7 @@ it("ends a provider outage after one wave and settles only reported costs", asyn
         }),
       );
     const failed = expect(
-      collectAnswers(questions, customer, "outage", deadline, "dataforseo"),
+      collectAnswers(questions, customer, "outage", deadline, market),
     ).rejects.toMatchObject({ code: "UPSTREAM_UNAVAILABLE" });
     await vi.advanceTimersByTimeAsync(60_000);
     await failed;
@@ -269,7 +275,7 @@ it("shows early citations while all five groups are working and keeps the final 
     customer,
     "prompt-research",
     Date.now() + 60_000,
-    "dataforseo",
+    market,
   );
   await vi.waitFor(() => expect(calls).toBe(20));
   await vi.waitFor(() =>

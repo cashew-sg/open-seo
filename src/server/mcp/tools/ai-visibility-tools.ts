@@ -197,7 +197,7 @@ export const researchAiVisibilityPromptsTool = defineAiTool({
   openWorld: true,
   path: "research",
   description:
-    "Generate up to 20 US English prompts for a topic using project context and check them in ChatGPT. Returns prompts with cited sources, brand mentions, domain citations and tracking status, most relevant first. These are generated examples, with no measured demand. Uses credits for generation and up to 20 live checks. Research stops after one minute. While running, prompts include answers so far. Repeat with poll=true in 15 seconds for the updated list. Complete results cached for 24 hours, partial results for 15 minutes. Requires a paid plan on hosted OpenSEO. Save picks with source prompt_research through save_ai_visibility_tracker.",
+    "Generate up to 20 prompts for a topic using project context and check them in ChatGPT, in the tracker's market (the project's when there is no tracker). `market` names the one used: US English where ChatGPT can't be collected. Returns prompts with cited sources, brand mentions, domain citations and tracking status, most relevant first. These are generated examples, with no measured demand. Uses credits for generation and up to 20 live checks. Research stops after one minute. While running, prompts include answers so far. Repeat with poll=true in 15 seconds for the updated list. Complete results cached for 24 hours, partial results for 15 minutes. Requires a paid plan on hosted OpenSEO. Save picks with source prompt_research through save_ai_visibility_tracker.",
   execute: (s, a, b) => s.researchPrompts(a, b),
   summarize: (d) =>
     d.running

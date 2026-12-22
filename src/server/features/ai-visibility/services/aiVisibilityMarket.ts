@@ -3,6 +3,7 @@ import {
   aiCountryLabel,
   aiEnginesWithoutLocation,
   type AiEngine,
+  type AiMarket,
 } from "@/shared/ai-visibility";
 import {
   DEFAULT_LOCATION_CODE,
@@ -40,10 +41,21 @@ export function applyMarket(
   rows.tracker.languageCode = market.languageCode;
 }
 
-function marketError(
-  engines: AiEngine[],
-  market: { locationCode: number; languageCode: string },
-): string | null {
+/**
+ * Prompt Research asks ChatGPT in the tracker's market, or the project's.
+ * Where ChatGPT can't be collected, it falls back to US English.
+ */
+export function promptResearchMarket({
+  locationCode,
+  languageCode,
+}: AiMarket): AiMarket {
+  const market = { locationCode, languageCode };
+  return marketError(["chatgpt"], market)
+    ? { locationCode: DEFAULT_LOCATION_CODE, languageCode: "en" }
+    : market;
+}
+
+function marketError(engines: AiEngine[], market: AiMarket): string | null {
   if (!isSupportedLocationCode(market.locationCode))
     return "Choose a locationCode from the project market country list, such as 2840 for the United States.";
   const country = aiCountryLabel(market.locationCode);

@@ -9,6 +9,7 @@ import {
   startWorkflow,
 } from "@/server/lib/startWorkflow";
 import { AppError } from "@/server/lib/errors";
+import type { AiMarket } from "@/shared/ai-visibility";
 import { getCachedStrict, setCached } from "@/server/lib/r2-cache";
 import {
   requiresSerialChecks,
@@ -23,10 +24,6 @@ enum BatchStage {
   Poll = "poll",
   Output = "output",
 }
-export const RESEARCH_MARKET = {
-  locationCode: 2840,
-  languageCode: "en",
-} as const;
 export const MAX_QUESTIONS = 20;
 const answerListSchema = z.array(
   z.object({
@@ -84,8 +81,9 @@ export async function readAnswers(runId: string, count?: number) {
   };
 }
 
+type ResearchMarket = AiMarket & { provider: SearchProvider };
 type PromptBatch = {
-  provider: SearchProvider;
+  market: ResearchMarket;
   serial: boolean;
   runId: string;
   offset: number;
@@ -103,7 +101,7 @@ export async function runPromptBatch(
   batch: PromptBatch,
   customer: BillingCustomerContext,
 ) {
-  const { runId, deadline, provider, offset, questions } = batch;
+  const { runId, deadline, market, offset, questions } = batch;
   let costUsd = 0;
   // Dispatch each question separately so an earlier answer can be published
   // while the other requests in this worker are still running.
@@ -114,7 +112,7 @@ export async function runPromptBatch(
       {
         runId,
         customer,
-        market: { ...RESEARCH_MARKET, provider },
+        market,
         attempt: 1,
         research: {
           deadline,
@@ -154,7 +152,7 @@ export async function runPromptBatch(
       console.error("ai-visibility.prompt-check.failed", {
         runId,
         slot,
-        provider: batch.provider,
+        provider: market.provider,
         reason: error instanceof AppError ? error.code : "unexpected",
       }),
     );
@@ -186,8 +184,9 @@ export async function collectAnswers(
   customer: BillingCustomerContext,
   runId: string,
   deadline: number,
-  provider: SearchProvider,
+  market: ResearchMarket,
 ) {
+  const { provider } = market;
   const startedAt = Date.now();
   const serial = await requiresSerialChecks(provider);
   if (Date.now() >= deadline)
@@ -199,7 +198,7 @@ export async function collectAnswers(
   const stages: BatchStage[] = [BatchStage.Check];
   const runs = batches.map(async (group, index) => {
     const promptBatch = {
-      provider,
+      market,
       serial,
       runId,
       questions: group,

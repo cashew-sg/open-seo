@@ -269,6 +269,9 @@ export const aiPromptResearchOutput = z.looseObject({
   stage: z.enum(PromptResearchStage).optional(),
   partial: flag,
   keyword: text,
+  market: z
+    .looseObject({ locationCode: z.number(), languageCode: text })
+    .describe("The market the questions were written for and asked in."),
   prompts: z.array(
     z.looseObject({
       text,

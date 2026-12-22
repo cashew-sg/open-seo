@@ -23,7 +23,7 @@ The project-context tools are free and shared with the app and other agents.
 
 ## OpenSEO MCP tools
 
-- `research_ai_visibility_prompts` generates questions using the project context and checks them in ChatGPT. Returns up to 20 prompts with cited `sources`, `ownDomainCited`, `brandMentioned` and `tracked`, most relevant first. Uses credits for generation and up to 20 live checks per topic. Research stops after one minute. Complete results are cached for 24 hours and partial results for 15 minutes. US English only. Requires a paid plan in hosted mode.
+- `research_ai_visibility_prompts` generates questions using the project context and checks them in ChatGPT. Returns up to 20 prompts with cited `sources`, `ownDomainCited`, `brandMentioned` and `tracked`, most relevant first. Uses credits for generation and up to 20 live checks per topic. Research stops after one minute. Complete results are cached for 24 hours and partial results for 15 minutes. Uses the tracker's market, or the project's when there is no tracker; `market` names the one used, which is US English where ChatGPT can't be collected. Requires a paid plan in hosted mode.
 - `explore_prompt`: optional. Asks ChatGPT one prompt through its API and returns today's answer, citations, a `brandMentioned` flag for `highlightBrand`, and `fanOutQueries`, the web searches the model ran before answering. Charged at actual usage per uncached answer; cached answers are free for seven days. Requires a paid plan in hosted mode.
 - `list_saved_keywords` and, when `get_project_context` says Search Console is connected, a bounded `get_search_console_performance` read: free sources of head terms the business already cares about.
 
@@ -41,7 +41,7 @@ Pick the two to four terms that fit the business best. Name the ones you dropped
 
 Call `research_ai_visibility_prompts` once per chosen topic. While `running` is true, wait 15 seconds and repeat the same call with `poll: true`. Label partial results. Summarize each result before the next topic. Keep niche terms intact.
 
-If the market is not US English, say so before spending: research results cover US English questions and ChatGPT answers only. They can still suggest themes, but do not present them as the user's market.
+Read `market` on the first result. If it is not the tracker's market, ChatGPT can't be collected there and the results cover US English: say so, and do not present them as the user's market.
 
 ### 3. Group by what the person wants
 
@@ -85,7 +85,7 @@ Deliver through the `seo-report` skill, saving with `skill: "ai-prompt-research"
    - **Why**: the observations. Representative prompts, the brand's presence, the cited domains with their source type.
 3. **Prompts worth tracking**: the 10–20 exact prompts, grouped, ready to add.
 4. **All prompt groups**: one table. Group | Example prompt | Prompts | Brand cited or mentioned | Most-cited domains. The openings are the `pick` rows.
-5. **How this report was made**: the fixed skill link line from the report format (URL `https://openseo.so/docs/skills/ai-prompt-research`, text "OpenSEO AI Prompt Research skill"), the keywords researched, the market (US English), the research date, any prompt checked with `explore_prompt`, and a note that OpenSEO generated the questions and checked ChatGPT answers for citations.
+5. **How this report was made**: the fixed skill link line from the report format (URL `https://openseo.so/docs/skills/ai-prompt-research`, text "OpenSEO AI Prompt Research skill"), the keywords researched, the market from `market`, the research date, any prompt checked with `explore_prompt`, and a note that OpenSEO generated the questions and checked ChatGPT answers for citations.
 
 In chat, lead with one shareable line built from the evidence, for example: "ChatGPT's answers about AI meeting notes cite G2 and two Reddit threads, not your site." Then the report link.
 

@@ -15,6 +15,7 @@ import { exportRows } from "@/client/lib/exportRows";
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import {
+  aiMarketLabel,
   PromptResearchStage,
   type AiPromptResearchResult,
   type AiResearchedPrompt,
@@ -87,6 +88,8 @@ export function PromptResearchKeyword({
       ...aiVisibilityKey(projectId),
       "research",
       keyword,
+      state.tracker?.locationCode,
+      state.tracker?.languageCode,
       state.prompts.filter((prompt) => !prompt.archived).map(({ id }) => id),
     ],
     queryFn: ({ client, queryKey }) => {
@@ -263,6 +266,11 @@ export function PromptResearchKeyword({
                 <span className="o-count">{prompts.length}</span>
               ) : null}
             </h2>
+            {research.data ? (
+              <span className="av-research-sum">
+                {aiMarketLabel(research.data.market)}
+              </span>
+            ) : null}
             {research.data && prompts.length ? (
               <span className="av-research-sum">
                 <span>

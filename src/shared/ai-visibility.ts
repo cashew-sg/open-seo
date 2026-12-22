@@ -166,12 +166,18 @@ export enum PromptResearchStage {
   Collecting = "collecting",
   Reviewing = "reviewing",
 }
+export interface AiMarket {
+  locationCode: number;
+  languageCode: string;
+}
 export interface AiPromptResearchResult {
   running: boolean;
   stage?: PromptResearchStage;
   remainingMs?: number;
   partial: boolean;
   keyword: string;
+  /** Where the questions were asked. US English if ChatGPT can't be collected in the tracker's market. */
+  market: AiMarket;
   /** Most relevant questions first. */
   prompts: AiResearchedPrompt[];
 }
@@ -418,10 +424,7 @@ export function aiCountryLabel(locationCode: number): string {
 }
 
 /** "Bulgaria · Bulgarian" */
-export function aiMarketLabel(market: {
-  locationCode: number;
-  languageCode: string;
-}): string {
+export function aiMarketLabel(market: AiMarket): string {
   const language =
     SERP_LANGUAGE_OPTIONS.find((option) => option.code === market.languageCode)
       ?.label ?? market.languageCode;
